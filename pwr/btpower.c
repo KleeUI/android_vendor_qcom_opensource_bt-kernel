@@ -37,6 +37,7 @@
 #include <linux/pinctrl/devinfo.h>
 #include <linux/pinctrl/machine.h>
 #include <linux/pinctrl/pinctrl.h>
+#include <linux/version.h>
 
 #include "btpower.h"
 #ifdef CONFIG_FMD_ENABLE
@@ -968,9 +969,10 @@ static int bt_configure_gpios(int on)
 static int handle_pwr_disable_req(int core, int reg_num, int retenion_state, int fmd_state)
 {
 	struct vreg_data *vregs;
-	int rc;
+	int i;
+	int rc = 0;
 
-	for (int i = 0; i < reg_num; i++) {
+	for (i = 0; i < reg_num; i++) {
 		if (core == BT_CORE)
 			vregs = &pwr_data->bt_vregs[i];
 		else if (core == UWB_CORE)
@@ -1751,6 +1753,8 @@ static int bt_power_probe(struct platform_device *pdev)
 {
 	int ret = 0;
 	int itr;
+	int rc = 0;
+	struct device *devi;
 
 	/* Fill whole array with -2 i.e NOT_AVAILABLE state by default
 	 * for any GPIO or Reg handle.
@@ -1770,8 +1774,7 @@ static int bt_power_probe(struct platform_device *pdev)
 	pwr_data->reftask_bt = NULL;
 	pwr_data->reftask_uwb = NULL;
 
-	struct device *devi = &pwr_data->pdev->dev;
-	int rc = 0;
+	devi = &pwr_data->pdev->dev;
 	pr_info("%s: Get FMD nvmem-cells\n", __func__);
 /* Get fmd_set NVMEM  Cell Handler */
 	pwr_data->nvmem_cell_fmd_set =
@@ -2543,22 +2546,26 @@ int btpower_process_access_req(unsigned int cmd, int req)
 	return ret;
 }
 
-char* GetUwbSecondaryCrashReason(enum UwbSecondaryReasonCode reason)
+char *GetUwbSecondaryCrashReason(enum UwbSecondaryReasonCode reason)
 {
-  for(int i =0; i < (int)(sizeof(uwbSecReasonMap)/sizeof(UwbSecondaryReasonMap)); i++)
-    if (uwbSecReasonMap[i].reason == reason)
-      return uwbSecReasonMap[i].reasonstr;
+	size_t i;
 
-  return CRASH_REASON_NOT_FOUND;
+	for (i = 0; i < ARRAY_SIZE(uwbSecReasonMap); i++)
+		if (uwbSecReasonMap[i].reason == reason)
+			return uwbSecReasonMap[i].reasonstr;
+
+	return CRASH_REASON_NOT_FOUND;
 }
 
-char* GetUwbPrimaryCrashReason(enum UwbPrimaryReasonCode reason)
+char *GetUwbPrimaryCrashReason(enum UwbPrimaryReasonCode reason)
 {
-  for(int i =0; i < (int)(sizeof(uwbPriReasonMap)/sizeof(UwbPrimaryReasonMap)); i++)
-    if (uwbPriReasonMap[i].reason == reason)
-      return uwbPriReasonMap[i].reasonstr;
+	size_t i;
 
-  return CRASH_REASON_NOT_FOUND;
+	for (i = 0; i < ARRAY_SIZE(uwbPriReasonMap); i++)
+		if (uwbPriReasonMap[i].reason == reason)
+			return uwbPriReasonMap[i].reasonstr;
+
+	return CRASH_REASON_NOT_FOUND;
 }
 
 const char *GetSourceSubsystemString(uint32_t source_subsystem)
@@ -3026,7 +3033,11 @@ static int __init btpower_init(void)
 		goto chrdev_err;
 	}
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	bt_class = class_create("bt-dev");
+#else
+	bt_class = class_create(THIS_MODULE, "bt-dev");
+#endif
 	if (IS_ERR(bt_class)) {
 		pr_err("%s: coudn't create class\n", __func__);
 		ret = -1;
@@ -3169,7 +3180,9 @@ static int btpower_enable_ipa_vreg(struct platform_pwr_data *pdata)
 
 static void __exit btpower_exit(void)
 {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
 	qmp_put(pwr_data->qmp);
+#endif
 	platform_driver_unregister(&bt_power_driver);
 }
 

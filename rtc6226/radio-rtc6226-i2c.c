@@ -699,7 +699,12 @@ static int rtc6226_dt_parse_vreg_info(struct device *dev,
 /*
  * rtc6226_i2c_probe - probe for the device
  */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
 static int rtc6226_i2c_probe(struct i2c_client *client)
+#else
+static int rtc6226_i2c_probe(struct i2c_client *client,
+			    const struct i2c_device_id *id)
+#endif
 {
 	struct rtc6226_device *radio;
 	struct v4l2_device *v4l2_dev;
@@ -709,6 +714,10 @@ static int rtc6226_i2c_probe(struct i2c_client *client)
 	int retval = 0;
 	int i = 0;
 	int kfifo_alloc_rc = 0;
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
+	(void)id;
+#endif
 
 	/* struct v4l2_ctrl *ctrl; */
 	/* need to add description "irq-fm" in dts */

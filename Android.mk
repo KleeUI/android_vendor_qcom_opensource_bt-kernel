@@ -70,6 +70,9 @@ KBUILD_REQUIRED_KOS := smcinvoke_dlkm.ko
 endif
 endif
 
+ifneq ($(call is-board-platform-in-list, parrot), true)
+KBUILD_REQUIRED_KOS += wlan-platform-module-symvers
+endif
 
 ifeq ($(TARGET_BOARD_PLATFORM), sun)
 KBUILD_REQUIRED_KOS += swr_dlkm.ko
